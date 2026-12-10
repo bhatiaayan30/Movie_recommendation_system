@@ -1,6 +1,6 @@
 # Movie Recommendation System  Project Checklist
 
-This plan combines ideas from the six distinct repositories you shared (the `lanxuezaipiao/movie-recommendation-system` link appeared twice). It is stack-neutral: choose one Python web framework and build the simple version first, then add the advanced features that your data and evaluation support.
+This plan combines ideas from the six distinct repositories you shared (the `lanxuezaipiao/movie-recommendation-system` link appeared twice). The project stack is defined in [TECH_STACK.md](TECH_STACK.md): React.js with HTML, CSS, Tailwind CSS, and JavaScript; Python with Django; MongoDB; and Python machine-learning libraries.
 
 ## 1. What to borrow from the repositories
 
@@ -22,7 +22,7 @@ This plan combines ideas from the six distinct repositories you shared (the `lan
 - [ ] Decide the first catalog: **similar movies**, **personalized picks**, or both. A good MVP includes both, with popularity as a fallback.
 - [ ] Set an initial scope: movies only; select target languages/regions if relevant; defer TV series and social-network features.
 - [ ] Choose a starting dataset and define what counts as a positive preference (e.g., a high explicit rating, a favorite, or a watch/like event).
-- [ ] Choose one framework (Flask, Django, or FastAPI), one database, and a simple deployment target. Avoid building parallel versions of the same service.
+- [x] Use the project stack recorded in [TECH_STACK.md](TECH_STACK.md): Django, MongoDB, and the specified React-based frontend.
 - [ ] Record success criteria before modeling: relevance at top K, useful coverage for sparse/new users, and acceptable response time.
 
 ### Phase 1  Set up the project and data sources
@@ -104,7 +104,7 @@ This plan combines ideas from the six distinct repositories you shared (the `lan
 ### Phase 8  Make the service reliable and deployable
 
 - [ ] Expose small, documented endpoints for search, movie details, similar movies, personalized picks, and rating/watch feedback.
-- [ ] Choose SQLite for a local/single-user prototype or a server database such as PostgreSQL when deploying multi-user access.
+- [x] Use MongoDB as the project database for local development and deployment.
 - [ ] Validate request parameters and handle unknown movie IDs, missing users, and external API failures cleanly.
 - [ ] Add timeouts, retries, and rate-limit handling for TMDB or other external services.
 - [ ] Cache stable movie metadata and expensive recommendation results; define how user feedback invalidates or refreshes cached results.
@@ -137,3 +137,4 @@ For a manageable first release, complete Phases 05 with a small MovieLens datase
 - [Web app with ratings and matrix factorization](https://github.com/asif536/Movie-Recommender-System)
 - [Watch-history profiles, catalog types, personalization, caching, and integrations](https://github.com/TimilsinaBimal/Watchly)
 - [MovieLens data and metadata preparation](https://github.com/jalajthanaki/Movie_recommendation_engine)
+
