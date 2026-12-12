@@ -1,0 +1,25 @@
+# Frontend dependencies and generated bundles
+Frontend/node_modules/
+Frontend/dist/
+Frontend/.env
+Frontend/.env.*
+!Frontend/.env.example
+Backend/.env
+Backend/.env.*
+!Backend/.env.example
+Backend/*.sqlite3
+*.log
+
+# Python environments and generated files
+Backend/.venv/
+Backend/venv/
+__pycache__/
+*.py[cod]
+
+# Local datasets, model artifacts, and editor files
+Data/raw/
+Data/processed/
+ML/models/*.joblib
+ML/models/*.pkl
+.vscode/
+.idea/
