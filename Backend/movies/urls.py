@@ -1,0 +1,17 @@
+from django.urls import path
+
+from . import views
+
+urlpatterns = [
+    path("movies/trending/", views.trending, name="movie-trending"),
+    path("movies/popular/", views.popular, name="movie-popular"),
+    path("movies/top-rated/", views.top_rated, name="movie-top-rated"),
+    path("movies/upcoming/", views.upcoming, name="movie-upcoming"),
+    path("movies/now-playing/", views.now_playing, name="movie-now-playing"),
+    path("movies/search/", views.search, name="movie-search"),
+    path("movies/discover/", views.discover, name="movie-discover"),
+    path("movies/<int:movie_id>/similar/", views.similar, name="movie-similar"),
+    path("movies/<int:movie_id>/", views.details, name="movie-details"),
+    path("genres/", views.genres, name="movie-genres"),
+    path("watch/providers/", views.watch_providers, name="movie-watch-providers"),
+]

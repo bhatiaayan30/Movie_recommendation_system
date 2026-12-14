@@ -1,0 +1,13 @@
+# Install separately from the server runtime, especially for Vercel deployments.
+# Pick CPU/CUDA wheels for the current machine with https://pytorch.org/get-started/locally/
+numpy>=2.0,<3.0
+pandas>=2.2,<4.0
+scipy>=1.13,<2.0
+scikit-learn>=1.6,<2.0
+joblib>=1.4,<2.0
+torch>=2.14,<3.0
+tqdm>=4.66,<5.0
+matplotlib>=3.9,<4.0
+seaborn>=0.13,<1.0
+jupyterlab>=4.3,<5.0
+ipykernel>=6.29,<7.0
