@@ -110,6 +110,11 @@ def upcoming(request):
 
 
 @require_GET
+def now_playing(request):
+    return _response(lambda: _with_genres(_tmdb("/movie/now_playing", {"language": "en-US", "page": _page(request)})))
+
+
+@require_GET
 def search(request):
     query = request.GET.get("query", "").strip()
     if not 2 <= len(query) <= 100:
@@ -130,10 +135,17 @@ def discover(request):
     params = {"language": "en-US", "page": _page(request), "include_adult": "false"}
     sort_by = request.GET.get("sort_by", "popularity.desc")
     if sort_by not in {
+        "popularity.asc",
         "popularity.desc",
-        "vote_average.desc",
-        "primary_release_date.desc",
+        "revenue.desc",
         "primary_release_date.asc",
+        "primary_release_date.desc",
+        "original_title.asc",
+        "original_title.desc",
+        "vote_average.asc",
+        "vote_average.desc",
+        "vote_count.asc",
+        "vote_count.desc",
     }:
         return JsonResponse({"detail": "Choose a supported movie sort order."}, status=400)
     params["sort_by"] = sort_by
@@ -152,6 +164,48 @@ def discover(request):
             return JsonResponse({"detail": "Enter a valid four-digit release year."}, status=400)
         params["primary_release_year"] = year
 
+    numeric_filters = {
+        "vote_average.gte": (0, 10),
+        "vote_average.lte": (0, 10),
+        "vote_count.gte": (0, 10000000),
+        "with_runtime.gte": (1, 500),
+        "with_runtime.lte": (1, 500),
+    }
+    for name, (minimum, maximum) in numeric_filters.items():
+        value = request.GET.get(name, "")
+        if value:
+            try:
+                number = float(value) if name.startswith("vote_average") else int(value)
+            except ValueError:
+                return JsonResponse({"detail": f"{name} must be a valid number."}, status=400)
+            if not minimum <= number <= maximum:
+                return JsonResponse({"detail": f"{name} must be between {minimum} and {maximum}."}, status=400)
+            params[name] = number
+
+    for name in ("with_original_language", "region", "watch_region"):
+        value = request.GET.get(name, "").strip()
+        if value:
+            if not re.fullmatch(r"[a-zA-Z]{2}", value):
+                return JsonResponse({"detail": f"{name} must be a two-letter code."}, status=400)
+            params[name] = value.lower() if name == "with_original_language" else value.upper()
+
+    for name in ("with_watch_providers", "with_keywords", "with_people", "with_companies"):
+        value = request.GET.get(name, "")
+        if value:
+            if not re.fullmatch(r"\d{1,10}(?:[|,]\d{1,10})*", value):
+                return JsonResponse({"detail": f"{name} must contain numeric TMDB IDs."}, status=400)
+            params[name] = value
+
+    for name in ("primary_release_date.gte", "primary_release_date.lte"):
+        value = request.GET.get(name, "")
+        if value:
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+                return JsonResponse({"detail": f"{name} must use YYYY-MM-DD."}, status=400)
+            params[name] = value
+
+    if "with_watch_providers" in params and "watch_region" not in params:
+        return JsonResponse({"detail": "Choose a region when filtering by streaming provider."}, status=400)
+
     return _response(lambda: _with_genres(_tmdb("/discover/movie", params)))
 
 
@@ -159,7 +213,15 @@ def discover(request):
 def details(request, movie_id):
     return _response(lambda: _tmdb(
         "/movie/" + str(movie_id),
-        {"language": "en-US", "append_to_response": "credits,videos"},
+        {
+            "language": "en-US",
+            "include_image_language": "en,null",
+            "append_to_response": ",".join((
+                "credits", "videos", "images", "keywords", "recommendations", "similar",
+                "release_dates", "external_ids", "translations", "watch/providers",
+                "reviews", "lists", "alternative_titles",
+            )),
+        },
     ))
 
 
@@ -174,3 +236,14 @@ def similar(request, movie_id):
 @require_GET
 def genres(request):
     return _response(lambda: _tmdb("/genre/movie/list", {"language": "en-US"}))
+
+
+@require_GET
+def watch_providers(request):
+    region = request.GET.get("region", "IN").strip().upper()
+    if not re.fullmatch(r"[A-Z]{2}", region):
+        return JsonResponse({"detail": "Region must be a two-letter country code."}, status=400)
+    return _response(lambda: _tmdb("/watch/providers/movie", {
+        "watch_region": region,
+        "language": "en-US",
+    }))

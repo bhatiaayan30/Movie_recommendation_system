@@ -28,7 +28,15 @@ export function getDemoResponse(path) {
   const page = Math.max(1, Number(url.searchParams.get("page")) || 1);
   const movies = films.map((film) => ({ ...film, genre_names: genresOf(film) }));
   if (url.pathname.endsWith("/genres/")) return { genres: demoGenres };
+  if (url.pathname.endsWith("/watch/providers/")) return { results: [
+    { provider_id: 8, provider_name: "Netflix", display_priority: 1 },
+    { provider_id: 119, provider_name: "Amazon Prime Video", display_priority: 2 },
+    { provider_id: 122, provider_name: "JioHotstar", display_priority: 3 },
+    { provider_id: 232, provider_name: "Zee5", display_priority: 4 },
+    { provider_id: 237, provider_name: "Sony LIV", display_priority: 5 },
+  ] };
   if (url.pathname.endsWith("/movies/trending/")) return pageOf([...movies].sort((a, b) => b.popularity - a.popularity), page);
+  if (url.pathname.endsWith("/movies/now-playing/")) return pageOf([...movies].sort((a, b) => b.popularity - a.popularity), page);
   if (url.pathname.endsWith("/movies/popular/")) return pageOf([...movies].sort((a, b) => b.popularity - a.popularity), page);
   if (url.pathname.endsWith("/movies/top-rated/")) return pageOf([...movies].sort((a, b) => b.vote_average - a.vote_average), page);
   if (url.pathname.endsWith("/movies/upcoming/")) return pageOf([...movies].sort((a, b) => b.release_date.localeCompare(a.release_date)), page);

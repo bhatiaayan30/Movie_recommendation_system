@@ -23,7 +23,7 @@ function ScrollToTop() {
 }
 
 function Footer() {
-  return <footer className="site-footer"><Link className="brand" to="/"><span className="brand-symbol"><Clapperboard size={16} /></span><span>movzen<span className="brand-period">.</span></span></Link><p>Stories worth staying in for.</p><small>This product uses the TMDB API but is not endorsed or certified by TMDB.</small><Link className="footer-top" to="/">Back to top <ArrowUpRight size={14} /></Link></footer>;
+  return <footer className="site-footer"><Link className="brand" to="/"><span className="brand-symbol"><Clapperboard size={16} /></span><span>movzen<span className="brand-period">.</span></span></Link><p>Stories worth staying in for.</p><a className="tmdb-attribution" href="https://www.themoviedb.org" target="_blank" rel="noreferrer"><img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_square_2-d537fb228cf3ded904ef09b136fe3fec72548ebc1fea3fbbd1ad9e36364db38b.svg" alt="TMDB" /><span>Movie data &amp; images by TMDB</span></a><small>This product uses the TMDB API but is not endorsed or certified by TMDB.</small><Link className="footer-top" to="/">Back to top <ArrowUpRight size={14} /></Link></footer>;
 }
 
 function RouteView() {

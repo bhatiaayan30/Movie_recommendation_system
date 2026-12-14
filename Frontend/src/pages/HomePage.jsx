@@ -11,6 +11,7 @@ export default function HomePage() {
   const popular = useApi("/movies/popular/");
   const topRated = useApi("/movies/top-rated/");
   const upcoming = useApi("/movies/upcoming/");
+  const nowPlaying = useApi("/movies/now-playing/");
   const feature = trending.data?.results?.[0];
   const backdrop = imageUrl(feature?.backdrop_path, "w1280");
 
@@ -43,6 +44,7 @@ export default function HomePage() {
         <div className="home-intro"><div><p className="eyebrow">A WORLD OF STORIES</p><h2>Pick a mood.<br /><em>We’ll find the movie.</em></h2></div><p>Explore what’s moving right now, dive into a genre, or let your watchlist shape your next great night in.</p></div>
         <div id="trending"><MovieSection eyebrow="THE MOMENT" title="Trending this week" to="/discover" feed={trending} /></div>
         <MovieSection eyebrow="CROWD FAVORITES" title="Popular picks" to="/movies" feed={popular} />
+        <MovieSection eyebrow="ON THE BIG SCREEN" title="Now playing" to="/movies" feed={nowPlaying} compact />
         <MovieSection eyebrow="THE ALL-TIME LIST" title="Highest rated" to="/movies?sort=rating" feed={topRated} compact />
         <MovieSection eyebrow="COMING SOON" title="On the horizon" to="/movies?sort=upcoming" feed={upcoming} />
         <section className="taste-banner">

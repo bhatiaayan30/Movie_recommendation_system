@@ -8,6 +8,8 @@ Backend/.env
 Backend/.env.*
 !Backend/.env.example
 Backend/*.sqlite3
+.vercel/
+Frontend/.vercel/
 *.log
 
 # Python environments and generated files
@@ -21,5 +23,8 @@ Data/raw/
 Data/processed/
 ML/models/*.joblib
 ML/models/*.pkl
+ML/models/*.pt
+ML/models/*.pth
+ML/models/*.ckpt
 .vscode/
 .idea/

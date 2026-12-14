@@ -33,7 +33,10 @@ export const getTrending = (signal) => request("/movies/trending/", { signal });
 export const getPopular = (signal) => request("/movies/popular/", { signal });
 export const getTopRated = (signal) => request("/movies/top-rated/", { signal });
 export const getUpcoming = (signal) => request("/movies/upcoming/", { signal });
+export const getNowPlaying = (signal) => request("/movies/now-playing/", { signal });
 export const getGenres = (signal) => request("/genres/", { signal });
+export const getWatchProviders = (region = "IN", signal) =>
+  request("/watch/providers/?region=" + encodeURIComponent(region), { signal });
 export const searchMovies = (query, signal) =>
   request("/movies/search/?query=" + encodeURIComponent(query), { signal });
 export const discoverMovies = (params, signal) => {
