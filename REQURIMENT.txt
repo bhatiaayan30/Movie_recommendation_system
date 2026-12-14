@@ -1,0 +1,26 @@
+# Movzen backend and machine-learning dependencies
+# Use Python 3.10 or later.
+Django>=5.2,<7.0
+django-cors-headers>=4.7,<5.0
+python-dotenv>=1.0,<2.0
+requests>=2.32,<3.0
+
+# Data and classical recommender models
+numpy>=2.0,<3.0
+pandas>=2.2,<4.0
+scipy>=1.13,<2.0
+scikit-learn>=1.6,<2.0
+joblib>=1.4,<2.0
+
+# Deep learning
+# Choose the matching CPU/CUDA wheel from https://pytorch.org/get-started/locally/ if needed.
+torch>=2.14,<3.0
+
+# Training utilities and experiment plots
+tqdm>=4.66,<5.0
+matplotlib>=3.9,<4.0
+seaborn>=0.13,<1.0
+
+# Optional notebooks for ML exploration
+jupyterlab>=4.3,<5.0
+ipykernel>=6.29,<7.0
