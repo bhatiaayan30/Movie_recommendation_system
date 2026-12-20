@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { getAuthSession, signOutFromAccount } from "../api/auth";
 
 const AppContext = createContext(null);
 const read = (key, fallback) => {
@@ -49,23 +50,71 @@ const DEFAULT_APPEARANCE = {
   font: "system",
 };
 
+const DEFAULT_PREFERENCES = {
+  region: "IN",
+  reduceMotion: false,
+};
+const VALID_REGIONS = ["IN", "US", "GB", "CA", "AU"];
+const normalizePreferences = (value) => {
+  const next = { ...DEFAULT_PREFERENCES, ...(value && typeof value === "object" ? value : {}) };
+  return {
+    region: VALID_REGIONS.includes(next.region) ? next.region : DEFAULT_PREFERENCES.region,
+    reduceMotion: Boolean(next.reduceMotion),
+  };
+};
+
+const normalizeAppearance = (value) => {
+  const next = { ...DEFAULT_APPEARANCE, ...(value && typeof value === "object" ? value : {}) };
+  const validColor = (color) => typeof color === "string" && /^#[\da-f]{6}$/i.test(color);
+  return {
+    theme: ["dark", "light"].includes(next.theme) ? next.theme : DEFAULT_APPEARANCE.theme,
+    accent: validColor(next.accent) ? next.accent : DEFAULT_APPEARANCE.accent,
+    background: validColor(next.background) ? next.background : DEFAULT_APPEARANCE.background,
+    surface: validColor(next.surface) ? next.surface : DEFAULT_APPEARANCE.surface,
+    font: FONT_OPTIONS.some(([font]) => font === next.font) ? next.font : DEFAULT_APPEARANCE.font,
+  };
+};
+
 export function AppProvider({ children }) {
   const [watchlist, setWatchlist] = useState(() => read("movezen-watchlist", []));
   const [watched, setWatched] = useState(() => read("movezen-watched", []));
   const [ratings, setRatings] = useState(() => read("movezen-ratings", {}));
   const [profile, setProfile] = useState(() => read("movezen-profile", null));
-  const [signedIn, setSignedIn] = useState(() => read("movezen-signed-in", false));
-  const [appearance, setAppearance] = useState(() => ({
-    ...DEFAULT_APPEARANCE,
-    ...read("movezen-appearance", {}),
-  }));
+  const [signedIn, setSignedIn] = useState(false);
+  const [authUser, setAuthUser] = useState(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [appearance, setAppearance] = useState(() => normalizeAppearance(read("movezen-appearance", {})));
+  const [accentHistory, setAccentHistory] = useState(() => {
+    const stored = read("movezen-accent-history", [DEFAULT_APPEARANCE.accent]);
+    return Array.isArray(stored) ? [...new Set(stored.filter((color) => typeof color === "string" && /^#[\da-f]{6}$/i.test(color)))].slice(0, 5) : [DEFAULT_APPEARANCE.accent];
+  });
+  const [preferences, setPreferences] = useState(() => normalizePreferences(read("movezen-preferences", {})));
 
   useEffect(() => persist("movezen-watchlist", watchlist), [watchlist]);
   useEffect(() => persist("movezen-watched", watched), [watched]);
   useEffect(() => persist("movezen-ratings", ratings), [ratings]);
   useEffect(() => persist("movezen-profile", profile), [profile]);
-  useEffect(() => persist("movezen-signed-in", signedIn), [signedIn]);
   useEffect(() => persist("movezen-appearance", appearance), [appearance]);
+  useEffect(() => persist("movezen-accent-history", accentHistory), [accentHistory]);
+  useEffect(() => persist("movezen-preferences", preferences), [preferences]);
+  useEffect(() => {
+    let active = true;
+    getAuthSession().then((session) => {
+      if (!active) return;
+      setSignedIn(Boolean(session.authenticated));
+      setAuthUser(session.user || null);
+      if (session.user) setProfile((current) => ({ ...current, name: session.user.name, email: session.user.email }));
+    }).catch(() => {
+      if (active) {
+        setSignedIn(false);
+        setAuthUser(null);
+      }
+    }).finally(() => { if (active) setAuthReady(true); });
+    return () => { active = false; };
+  }, []);
+  useEffect(() => {
+    document.documentElement.dataset.reduceMotion = String(preferences.reduceMotion);
+  }, [preferences.reduceMotion]);
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = appearance.theme;
@@ -109,7 +158,24 @@ export function AppProvider({ children }) {
       return next;
     });
   };
-  const updateAppearance = (patch) => setAppearance((current) => ({ ...current, ...patch }));
+  const updateAppearance = (patch) => {
+    if (typeof patch.accent === "string" && /^#[\da-f]{6}$/i.test(patch.accent)) {
+      setAccentHistory((current) => [patch.accent.toLowerCase(), ...current.filter((color) => color.toLowerCase() !== patch.accent.toLowerCase())].slice(0, 5));
+    }
+    setAppearance((current) => normalizeAppearance({ ...current, ...patch }));
+  };
+  const updatePreferences = (patch) => setPreferences((current) => normalizePreferences({ ...current, ...patch }));
+  const acceptAuthSession = useCallback((user) => {
+    setAuthUser(user);
+    setSignedIn(true);
+    setProfile((current) => ({ ...current, name: user.name, email: user.email }));
+  }, []);
+  const signOut = useCallback(async () => {
+    try { await signOutFromAccount(); } finally {
+      setSignedIn(false);
+      setAuthUser(null);
+    }
+  }, []);
   const value = useMemo(
     () => ({
       watchlist,
@@ -117,18 +183,21 @@ export function AppProvider({ children }) {
       ratings,
       profile,
       signedIn,
+      authUser,
+      authReady,
       appearance,
+      accentHistory,
+      preferences,
       toggleWatchlist,
       toggleWatched,
       saveRating,
       updateAppearance,
-      saveProfile: (nextProfile) => {
-        setProfile(nextProfile);
-        setSignedIn(true);
-      },
-      signOut: () => setSignedIn(false),
+      updatePreferences,
+      acceptAuthSession,
+      saveProfile: (nextProfile) => setProfile(nextProfile),
+      signOut,
     }),
-    [watchlist, watched, ratings, profile, signedIn, appearance],
+    [watchlist, watched, ratings, profile, signedIn, authUser, authReady, appearance, accentHistory, preferences, acceptAuthSession, signOut],
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

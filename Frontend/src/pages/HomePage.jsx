@@ -16,7 +16,7 @@ export default function HomePage() {
   const backdrop = imageUrl(feature?.backdrop_path, "w1280");
 
   useEffect(() => {
-    document.title = "Movzen — Find your next favorite";
+    document.title = "Movzen | Find your next favorite";
   }, []);
 
   return (

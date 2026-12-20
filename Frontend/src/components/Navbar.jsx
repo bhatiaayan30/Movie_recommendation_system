@@ -1,37 +1,58 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, useLocation } from "react-router";
-import { Clapperboard, Compass, Film, Heart, Menu, Search, Sparkles, UserRound, X, Layers3, LogOut, Settings2 } from "lucide-react";
-import { FONT_OPTIONS, useApp } from "../context/AppContext";
+import { Link, NavLink, useLocation, useNavigate } from "react-router";
+import { Clapperboard, Compass, Film, Heart, LogOut, Menu, Search, Settings2, Sparkles, Tv, UserRound, X } from "lucide-react";
+import MovzenLogo from "./MovzenLogo";
+import { useApp } from "../context/AppContext";
 
 const links = [
   { to: "/", label: "Home", icon: Clapperboard, end: true },
   { to: "/discover", label: "Discover", icon: Compass },
   { to: "/movies", label: "Movies", icon: Film },
-  { to: "/genres", label: "Genres", icon: Layers3 },
-  { to: "/recommendations", label: "Recommendations", icon: Sparkles },
+  { to: "/series", label: "Series", icon: Tv },
+  { to: "/recommendations", label: "For you", icon: Sparkles },
   { to: "/watchlist", label: "Watchlist", icon: Heart },
-  { to: "/search", label: "Search", icon: Search },
-  { to: "/profile", label: "User Profile", icon: UserRound },
 ];
 
 export default function Navbar() {
+  const { profile, signedIn, signOut } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
-  const profileMenuRef = useRef(null);
-  const { profile, signedIn, signOut, appearance, updateAppearance } = useApp();
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [searchValue, setSearchValue] = useState("");
+  const [searchError, setSearchError] = useState("");
+  const searchRef = useRef(null);
+  const searchInputRef = useRef(null);
+  const accountRef = useRef(null);
+  const accountButtonRef = useRef(null);
   const location = useLocation();
+  const navigate = useNavigate();
   const closeMenus = () => {
     setMobileOpen(false);
-    setProfileOpen(false);
+    setSearchOpen(false);
+    setAccountOpen(false);
+    setSearchError("");
   };
+
+  useEffect(() => {
+    if (searchOpen) searchInputRef.current?.focus();
+  }, [searchOpen]);
+
   useEffect(() => {
     const closeOnOutside = (event) => {
-      if (!profileMenuRef.current?.contains(event.target)) setProfileOpen(false);
+      if (!searchRef.current?.contains(event.target)) {
+        setSearchOpen(false);
+        setSearchError("");
+      }
+      if (!accountRef.current?.contains(event.target)) setAccountOpen(false);
     };
     const closeOnEscape = (event) => {
-      if (event.key === "Escape") {
-        setProfileOpen(false);
-        setMobileOpen(false);
+      if (event.key !== "Escape") return;
+      setSearchOpen(false);
+      setSearchError("");
+      setMobileOpen(false);
+      if (accountOpen) {
+        setAccountOpen(false);
+        accountButtonRef.current?.focus();
       }
     };
     document.addEventListener("pointerdown", closeOnOutside);
@@ -40,46 +61,69 @@ export default function Navbar() {
       document.removeEventListener("pointerdown", closeOnOutside);
       document.removeEventListener("keydown", closeOnEscape);
     };
-  }, []);
+  }, [accountOpen]);
+
+  const submitSearch = (event) => {
+    event.preventDefault();
+    if (!searchOpen) {
+      setSearchOpen(true);
+      return;
+    }
+    const query = searchValue.trim();
+    if (query.length < 2) {
+      if (query) setSearchError("Enter at least two characters.");
+      else setSearchOpen(false);
+      return;
+    }
+    navigate("/movies?query=" + encodeURIComponent(query));
+    setSearchValue("");
+    setSearchError("");
+    setSearchOpen(false);
+  };
+
+  const handleSignOut = () => {
+    signOut();
+    setAccountOpen(false);
+  };
 
   return (
     <header className="app-header">
       <div className="header-inner">
         <Link className="brand" to="/" onClick={closeMenus} aria-label="Movzen home">
-          <span className="brand-symbol"><Clapperboard size={19} strokeWidth={2.4} /></span>
+          <MovzenLogo />
           <span>movzen<span className="brand-period">.</span></span>
         </Link>
         <nav className="desktop-nav" aria-label="Main navigation">
           {links.map(({ to, label, end }) => (
-            <NavLink key={to} to={to} end={end} className={({ isActive }) => isActive ? "nav-link active" : "nav-link"}>
+            <NavLink key={to} to={to} end={end} onClick={closeMenus} className={({ isActive }) => isActive ? "nav-link active" : "nav-link"}>
               {label}
             </NavLink>
           ))}
         </nav>
         <div className="header-tools">
-          <Link className="search-shortcut" to="/search" aria-label="Search movies"><Search size={18} /></Link>
-          <Link className="search-shortcut settings-shortcut" to="/profile" aria-label="Personalization settings"><Settings2 size={17} /></Link>
-          <div className="profile-menu-wrap" ref={profileMenuRef}>
-            <button className="profile-trigger" type="button" onClick={() => setProfileOpen((open) => !open)} aria-label="Open user profile menu" aria-expanded={profileOpen}>
-              {profile?.photo ? <img src={profile.photo} alt="" /> : <span>{signedIn ? (profile?.name || "M").charAt(0).toUpperCase() : <UserRound size={17} />}</span>}
+          <form ref={searchRef} className={searchOpen ? "header-search expanded" : "header-search"} role="search" onSubmit={submitSearch}>
+            <input ref={searchInputRef} type="search" value={searchValue} onChange={(event) => { setSearchValue(event.target.value); setSearchError(""); }} placeholder="Search movies…" aria-label="Search movies" aria-hidden={!searchOpen} tabIndex={searchOpen ? 0 : -1} maxLength={100} />
+            <button className="header-search-button" type="submit" aria-label={searchOpen ? "Submit movie search" : "Open movie search"} aria-expanded={searchOpen} title={searchOpen ? "Search movies" : "Open movie search"}><Search size={18} /></button>
+            {searchError && <span className="header-search-error" role="status">{searchError}</span>}
+          </form>
+          <div className="account-menu-wrap" ref={accountRef} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setAccountOpen(false); }}>
+            <button ref={accountButtonRef} className={accountOpen ? "account-trigger active" : "account-trigger"} type="button" onClick={() => setAccountOpen((open) => !open)} aria-label={signedIn ? "Open account menu" : "Sign in or open account menu"} aria-expanded={accountOpen} aria-controls="account-navigation" title={signedIn ? profile?.name || "Your account" : "Sign in"}>
+              {signedIn && profile?.photo ? <img src={profile.photo} alt="" /> : <UserRound size={18} />}
             </button>
-            {profileOpen && (
-              <div className="profile-popover">
-                <div className="profile-popover-user">
-                  <strong>{signedIn ? profile?.name : "Your Movzen"}</strong>
-                  <span>{signedIn ? profile?.email : "Sign in to tune your picks"}</span>
-                </div>
-                <Link to={signedIn ? "/profile" : "/signin"} onClick={closeMenus}>{signedIn ? "Profile & settings" : "Sign in / create profile"}</Link>
-                <label className="popover-font" htmlFor="quick-font-select">
-                  <span>Font style</span>
-                  <select id="quick-font-select" value={appearance.font} onChange={(event) => updateAppearance({ font: event.target.value })}>
-                    {FONT_OPTIONS.map(([value, label]) => <option value={value} key={value}>{label}</option>)}
-                  </select>
-                </label>
-                <Link to="/watchlist" onClick={closeMenus}>My watchlist</Link>
-                {signedIn && <button type="button" onClick={() => { signOut(); setProfileOpen(false); }}> <LogOut size={15} /> Log out</button>}
+            {accountOpen && <nav id="account-navigation" className="account-popover" aria-label="Account navigation">
+              <div className="account-popover-heading">
+                <span className="account-avatar-small">{signedIn && profile?.photo ? <img src={profile.photo} alt="" /> : <UserRound size={17} />}</span>
+                <span><strong>{signedIn ? profile?.name || "Your account" : "Welcome to Movzen"}</strong><small>{signedIn ? profile?.email || "Your movie night, your way" : "Guest account"}</small></span>
               </div>
-            )}
+              <div className="account-popover-links">
+                {!signedIn && <Link to="/signin" onClick={closeMenus}><UserRound size={15} />Sign in / create profile</Link>}
+                <Link to="/settings" onClick={closeMenus}><Settings2 size={15} />Settings</Link>
+                <Link to="/personalization" onClick={closeMenus}><Sparkles size={15} />Personalization</Link>
+                <Link to="/profile" onClick={closeMenus}><UserRound size={15} />Edit profile</Link>
+                <Link to="/watchlist" onClick={closeMenus}><Heart size={15} />My watchlist</Link>
+              </div>
+              {signedIn && <button className="account-logout" type="button" onClick={handleSignOut}><LogOut size={15} />Log out</button>}
+            </nav>}
           </div>
           <button className="mobile-menu-toggle" type="button" onClick={() => setMobileOpen((open) => !open)} aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={mobileOpen} aria-controls="mobile-navigation">
             {mobileOpen ? <X size={21} /> : <Menu size={21} />}

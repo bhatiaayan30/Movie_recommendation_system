@@ -4,7 +4,7 @@ import { ArrowLeft, BookmarkPlus, Check, Clock3, ExternalLink, Image, Play, Star
 import { imageUrl } from "../api/tmdb";
 import useApi from "../hooks/useApi";
 import { useApp } from "../context/AppContext";
-import MovieGrid, { EmptyState, ErrorState, LoadingGrid } from "../components/MovieGrid";
+import { EmptyState, ErrorState, LoadingGrid } from "../components/MovieGrid";
 
 const regions = [
   ["IN", "India"], ["US", "United States"], ["GB", "United Kingdom"], ["CA", "Canada"], ["AU", "Australia"],
@@ -16,12 +16,11 @@ const formatRuntime = (minutes) => minutes ? Math.floor(minutes / 60) + "h " + (
 export default function MovieDetailsPage() {
   const { id } = useParams();
   const details = useApi("/movies/" + id + "/");
-  const similar = useApi("/movies/" + id + "/similar/");
-  const { watchlist, watched, ratings, toggleWatchlist, toggleWatched, saveRating } = useApp();
+  const { watchlist, watched, ratings, preferences, updatePreferences, toggleWatchlist, toggleWatched, saveRating } = useApp();
   const [playing, setPlaying] = useState(false);
   const [selectedImage, setSelectedImage] = useState(null);
   const [showAllImages, setShowAllImages] = useState(false);
-  const [region, setRegion] = useState("IN");
+  const [region, setRegion] = useState(preferences.region);
   const movie = details.data;
   const saved = watchlist.some((item) => String(item.id) === String(id));
   const alreadyWatched = watched.some((item) => String(item.id) === String(id));
@@ -41,11 +40,12 @@ export default function MovieDetailsPage() {
   const providerResults = movie?.["watch/providers"]?.results || {};
   const providers = providerResults[region];
   const reviews = movie?.reviews?.results?.slice(0, 3) || [];
-  const recommendations = movie?.recommendations?.results?.slice(0, 10) || [];
+
+  useEffect(() => setRegion(preferences.region), [preferences.region]);
 
   useEffect(() => {
-    if (movie?.title) document.title = movie.title + " — Movzen";
-    return () => { document.title = "Movzen — Find your next favorite"; };
+    if (movie?.title) document.title = movie.title + " | Movzen";
+    return () => { document.title = "Movzen | Find your next favorite"; };
   }, [movie?.title]);
 
   useEffect(() => {
@@ -102,7 +102,7 @@ export default function MovieDetailsPage() {
 
     {(cast.length > 0 || crew.length > 0) && <section className="cast-section"><div><p className="eyebrow">THE PEOPLE BEHIND THE STORY</p><h2>Cast &amp; crew</h2>{director && <p className="director-credit">Directed by <strong>{director.name}</strong></p>}</div><div className="people-content">{cast.length > 0 && <div className="cast-list">{cast.map((person) => <article className="person-card" key={person.credit_id || person.id}><div className="person-photo">{person.profile_path ? <img src={imageUrl(person.profile_path, "w185")} alt={person.name} loading="lazy" /> : <span>{person.name?.slice(0, 1) || "?"}</span>}</div><strong>{person.name}</strong><small>{person.character || "Cast"}</small></article>)}</div>}{crew.length > 0 && <div className="crew-list"><p className="eyebrow">CREW</p>{crew.map((person) => <span key={person.credit_id || person.id + person.job}><strong>{person.name}</strong><small>{person.job}</small></span>)}</div>}</div></section>}
 
-    {Object.keys(providerResults).length > 0 && <section className="provider-section"><div className="section-heading"><div><p className="eyebrow">WHERE TO WATCH</p><h2>Find it on streaming</h2></div><label className="sort-control">Region <select value={region} onChange={(event) => setRegion(event.target.value)}>{regions.map(([code, name]) => <option value={code} key={code}>{name}</option>)}</select></label></div>{providers?.link && <a className="provider-link" href={providers.link} target="_blank" rel="noreferrer">Availability details <ExternalLink size={14} /></a>}<div className="provider-groups">{providerTypes.map((type) => providers?.[type]?.length ? <div className="provider-group" key={type}><p>{type === "flatrate" ? "Stream" : type === "ads" ? "Watch with ads" : type.charAt(0).toUpperCase() + type.slice(1)}</p><div>{providers[type].map((provider) => <span className="provider-chip" key={provider.provider_id}>{provider.logo_path && <img src={imageUrl(provider.logo_path, "w92")} alt="" loading="lazy" />}<strong>{provider.provider_name}</strong></span>)}</div></div> : null)}</div>{providerTypes.every((type) => !providers?.[type]?.length) && <EmptyState title="No streaming listings here yet" copy="TMDB has no provider details for this title in the selected region." />}</section>}
+    {Object.keys(providerResults).length > 0 && <section className="provider-section"><div className="section-heading"><div><p className="eyebrow">WHERE TO WATCH</p><h2>Find it on streaming</h2></div><label className="sort-control">Region <select value={region} onChange={(event) => { setRegion(event.target.value); updatePreferences({ region: event.target.value }); }}>{regions.map(([code, name]) => <option value={code} key={code}>{name}</option>)}</select></label></div>{providers?.link && <a className="provider-link" href={providers.link} target="_blank" rel="noreferrer">Availability details <ExternalLink size={14} /></a>}<div className="provider-groups">{providerTypes.map((type) => providers?.[type]?.length ? <div className="provider-group" key={type}><p>{type === "flatrate" ? "Stream" : type === "ads" ? "Watch with ads" : type.charAt(0).toUpperCase() + type.slice(1)}</p><div>{providers[type].map((provider) => <span className="provider-chip" key={provider.provider_id}>{provider.logo_path && <img src={imageUrl(provider.logo_path, "w92")} alt="" loading="lazy" />}<strong>{provider.provider_name}</strong></span>)}</div></div> : null)}</div>{providerTypes.every((type) => !providers?.[type]?.length) && <EmptyState title="No streaming listings here yet" copy="TMDB has no provider details for this title in the selected region." />}</section>}
 
     {movie.production_companies?.length > 0 && <section className="production-section"><p className="eyebrow">PRODUCTION</p><div>{movie.production_companies.map((company) => <span key={company.id}>{company.logo_path ? <img src={imageUrl(company.logo_path, "w185")} alt={company.name} loading="lazy" /> : company.name}</span>)}</div></section>}
     {movie.belongs_to_collection && <a className="collection-card" href={"https://www.themoviedb.org/collection/" + movie.belongs_to_collection.id} target="_blank" rel="noreferrer">{movie.belongs_to_collection.poster_path && <img src={imageUrl(movie.belongs_to_collection.poster_path, "w185")} alt="" loading="lazy" />}<span><small>PART OF THE COLLECTION</small><strong>{movie.belongs_to_collection.name}</strong></span><ExternalLink size={15} /></a>}
@@ -113,8 +113,6 @@ export default function MovieDetailsPage() {
 
     {reviews.length > 0 && <section className="content-section"><div className="section-heading"><div><p className="eyebrow">AUDIENCE NOTES</p><h2>Reviews</h2></div></div><div className="review-grid">{reviews.map((review) => <article className="review-card" key={review.id}><div><strong>{review.author_details?.username || review.author}</strong>{review.author_details?.rating && <span><Star size={12} fill="currentColor" /> {review.author_details.rating}/10</span>}</div><p>{review.content}</p><small>{review.created_at?.slice(0, 10)}</small></article>)}</div></section>}
 
-    {recommendations.length > 0 && <section className="content-section"><div className="section-heading"><div><p className="eyebrow">PICKS FROM TMDB</p><h2>Recommended for you</h2></div></div><MovieGrid movies={recommendations} compact /></section>}
-    <section className="content-section"><div className="section-heading"><div><p className="eyebrow">KEEP THE FEELING GOING</p><h2>More like this</h2></div></div>{similar.loading ? <LoadingGrid count={5} /> : similar.error ? <ErrorState message={similar.error} onRetry={similar.retry} /> : similar.data?.results?.length ? <MovieGrid movies={similar.data.results} compact /> : <EmptyState title="No similar films yet" copy="Explore another movie and keep the discovery going." />}</section>
     {playing && trailer && <div className="trailer-overlay" role="presentation" onClick={() => setPlaying(false)}><div className="trailer-modal" role="dialog" aria-modal="true" aria-label="Official movie trailer" onClick={(event) => event.stopPropagation()}><button className="trailer-close" type="button" onClick={() => setPlaying(false)} aria-label="Close trailer">×</button><iframe src={"https://www.youtube-nocookie.com/embed/" + trailer.key + "?autoplay=1"} title={movie.title + " official trailer"} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen /></div></div>}
     {selectedImage && <div className="image-overlay" role="presentation" onClick={() => setSelectedImage(null)}><div className="image-modal" role="dialog" aria-modal="true" aria-label={movie.title + " gallery image"} onClick={(event) => event.stopPropagation()}><button className="trailer-close" type="button" onClick={() => setSelectedImage(null)} aria-label="Close image">×</button><img src={imageUrl(selectedImage, "original")} alt={movie.title + " gallery"} /></div></div>}
   </main>;

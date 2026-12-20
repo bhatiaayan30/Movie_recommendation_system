@@ -217,20 +217,12 @@ def details(request, movie_id):
             "language": "en-US",
             "include_image_language": "en,null",
             "append_to_response": ",".join((
-                "credits", "videos", "images", "keywords", "recommendations", "similar",
+                "credits", "videos", "images", "keywords",
                 "release_dates", "external_ids", "translations", "watch/providers",
                 "reviews", "lists", "alternative_titles",
             )),
         },
     ))
-
-
-@require_GET
-def similar(request, movie_id):
-    return _response(lambda: _with_genres(_tmdb(
-        "/movie/" + str(movie_id) + "/similar",
-        {"language": "en-US", "page": _page(request)},
-    )))
 
 
 @require_GET
