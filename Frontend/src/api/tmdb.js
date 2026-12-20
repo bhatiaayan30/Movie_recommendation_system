@@ -18,6 +18,11 @@ async function request(path, { signal } = {}) {
 
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
+    // The series page uses the local catalog until the Django TV API is added.
+    if (response.status === 404 && path.startsWith("/series/")) {
+      const demo = getDemoResponse(path);
+      if (demo !== undefined) return demo;
+    }
     // Keep local discovery fully usable on a fresh install with no TMDB token.
     // If credentials are configured, Django's normal live response takes priority.
     if (response.status >= 500 && (response.status !== 503 || /TMDB_ACCESS_TOKEN|not configured/i.test(payload.detail || ""))) {
@@ -37,15 +42,11 @@ export const getNowPlaying = (signal) => request("/movies/now-playing/", { signa
 export const getGenres = (signal) => request("/genres/", { signal });
 export const getWatchProviders = (region = "IN", signal) =>
   request("/watch/providers/?region=" + encodeURIComponent(region), { signal });
-export const searchMovies = (query, signal) =>
-  request("/movies/search/?query=" + encodeURIComponent(query), { signal });
 export const discoverMovies = (params, signal) => {
   const search = new URLSearchParams(params);
   return request("/movies/discover/?" + search.toString(), { signal });
 };
 export const getMovie = (id, signal) => request("/movies/" + encodeURIComponent(id) + "/", { signal });
-export const getSimilar = (id, signal) =>
-  request("/movies/" + encodeURIComponent(id) + "/similar/", { signal });
 export const getJson = (path, signal) => request(path, { signal });
 
 export function imageUrl(path, size = "w500") {

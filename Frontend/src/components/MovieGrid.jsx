@@ -20,6 +20,6 @@ export function EmptyState({ title = "Nothing on this reel yet", copy }) {
   return <div className="state-card"><span className="state-icon"><Clapperboard size={21} /></span><h3>{title}</h3><p>{copy}</p></div>;
 }
 
-export default function MovieGrid({ movies = [], compact = false, onRemove }) {
-  return <div className={compact ? "movie-grid compact-grid" : "movie-grid"}>{movies.map((movie) => <MovieCard key={movie.id} movie={movie} compact={compact} onRemove={onRemove} />)}</div>;
+export default function MovieGrid({ movies = [], compact = false, onRemove, mediaType = "movie" }) {
+  return <div className={compact ? "movie-grid compact-grid" : "movie-grid"}>{movies.map((movie) => <MovieCard key={movie.id} movie={movie} compact={compact} onRemove={onRemove} mediaType={mediaType} />)}</div>;
 }

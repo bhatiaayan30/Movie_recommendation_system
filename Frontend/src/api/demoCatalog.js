@@ -16,6 +16,21 @@ const films = [
   { id: 350, title: "The Devil Wears Prada", original_title: "The Devil Wears Prada", release_date: "2006-06-29", vote_average: 7.4, vote_count: 12000, popularity: 65, original_language: "en", genre_ids: [35, 18], genre_names: ["Comedy", "Drama"], poster_path: "/6XN1vxHc7kUSqNWtaQKN5J5uAgC.jpg", backdrop_path: "/4a2LwYyD9nWQ6gC3jC1vO6q0G9F.jpg", overview: "A young writer lands a job at a fashion magazine and learns the exacting rhythms of a world she never expected to enter." },
 ];
 
+const series = [
+  { id: 1396, name: "Breaking Bad", first_air_date: "2008-01-20", vote_average: 8.9, popularity: 92, genre_names: ["Crime"], poster_path: "/ggFHVNu6YYI5L9pCfOacjizRGt.jpg", overview: "A chemistry teacher facing a terminal diagnosis turns to making methamphetamine to secure his family’s future." },
+  { id: 66732, name: "Stranger Things", first_air_date: "2016-07-15", vote_average: 8.6, popularity: 88, genre_names: ["Science Fiction"], poster_path: "/49WJfeN0moxb9IPfGn8AIqMGskD.jpg", overview: "A group of friends in a small town uncover a series of strange events tied to a hidden world." },
+  { id: 95396, name: "Severance", first_air_date: "2022-02-18", vote_average: 8.7, popularity: 86, genre_names: ["Mystery"], poster_path: "/lFf6LLrQjYldcZItzOkGmMMigP7.jpg", overview: "Office workers undergo a procedure that separates their work memories from their personal lives." },
+  { id: 94605, name: "Arcane", first_air_date: "2021-11-06", vote_average: 8.8, popularity: 83, genre_names: ["Animation"], poster_path: "/fqldf2t8ztc9aiwn3k6mlX3tvRT.jpg", overview: "Two sisters find themselves on opposing sides of a conflict between a wealthy city and its underground streets." },
+  { id: 1399, name: "Game of Thrones", first_air_date: "2011-04-17", vote_average: 8.5, popularity: 80, genre_names: ["Fantasy"], poster_path: "/1XS1oqL89opfnbLl8WnZY1O1uJx.jpg", overview: "Noble families vie for control of the Seven Kingdoms while an ancient threat gathers beyond the Wall." },
+  { id: 100088, name: "The Last of Us", first_air_date: "2023-01-15", vote_average: 8.6, popularity: 77, genre_names: ["Drama"], poster_path: "/dmo6TYuuJgaYinXBPjrgG9mB5od.jpg", overview: "A hardened survivor escorts a teenager across a dangerous, changed America." },
+  { id: 60059, name: "Better Call Saul", first_air_date: "2015-02-08", vote_average: 8.7, popularity: 72, genre_names: ["Crime"], poster_path: "/fC2HDm5t0kHl7mTm7jxMR31b7by.jpg", overview: "Small-time lawyer Jimmy McGill begins the long transformation into the morally flexible Saul Goodman." },
+  { id: 84958, name: "Loki", first_air_date: "2021-06-09", vote_average: 8.2, popularity: 70, genre_names: ["Science Fiction"], poster_path: "/voHUmluYmKyleFkTu3lOXQG702u.jpg", overview: "The God of Mischief is drawn into a mystery that puts the flow of time itself at risk." },
+  { id: 82856, name: "The Mandalorian", first_air_date: "2019-11-12", vote_average: 8.4, popularity: 67, genre_names: ["Adventure"], poster_path: "/eU1i6eHXl7AfApUe6wJ4d7k7qgM.jpg", overview: "A lone bounty hunter travels the outer reaches of the galaxy in the years after the Empire's fall." },
+  { id: 71446, name: "Money Heist", first_air_date: "2017-05-02", vote_average: 8.2, popularity: 64, genre_names: ["Thriller"], poster_path: "/reEMJA1uzscCbkpeRJeTT2bjqUp.jpg", overview: "A criminal mastermind recruits a crew for an ambitious series of heists." },
+  { id: 1402, name: "The Walking Dead", first_air_date: "2010-10-31", vote_average: 8.1, popularity: 61, genre_names: ["Drama"], poster_path: "/xf9wuDcqlUPWABZNeDKPbZUjWx0.jpg", overview: "Survivors search for safety and community in a world overrun by the undead." },
+  { id: 1418, name: "The Big Bang Theory", first_air_date: "2007-09-24", vote_average: 7.9, popularity: 58, genre_names: ["Comedy"], poster_path: "/ooBGRQBdbGzBxAVfExiO8r7kloA.jpg", overview: "Two brilliant physicists and their friends navigate work, relationships, and everyday life." },
+];
+
 export const demoGenres = [
   [28, "Action"], [12, "Adventure"], [16, "Animation"], [35, "Comedy"], [80, "Crime"], [99, "Documentary"], [18, "Drama"], [10751, "Family"], [14, "Fantasy"], [36, "History"], [27, "Horror"], [10402, "Music"], [9648, "Mystery"], [10749, "Romance"], [878, "Science Fiction"], [10770, "TV Movie"], [53, "Thriller"], [10752, "War"], [37, "Western"],
 ].map(([id, name]) => ({ id, name }));
@@ -28,6 +43,7 @@ export function getDemoResponse(path) {
   const page = Math.max(1, Number(url.searchParams.get("page")) || 1);
   const movies = films.map((film) => ({ ...film, genre_names: genresOf(film) }));
   if (url.pathname.endsWith("/genres/")) return { genres: demoGenres };
+  if (url.pathname === "/series/") return pageOf(series, page);
   if (url.pathname.endsWith("/watch/providers/")) return { results: [
     { provider_id: 8, provider_name: "Netflix", display_priority: 1 },
     { provider_id: 119, provider_name: "Amazon Prime Video", display_priority: 2 },
@@ -44,10 +60,9 @@ export function getDemoResponse(path) {
     const query = (url.searchParams.get("query") || "").toLowerCase();
     return pageOf(movies.filter((movie) => movie.title.toLowerCase().includes(query) || movie.original_title.toLowerCase().includes(query)), page);
   }
-  const movieMatch = url.pathname.match(/\/movies\/(\d+)(?:\/(similar))?\/$/);
+  const movieMatch = url.pathname.match(/\/movies\/(\d+)\/$/);
   if (movieMatch) {
     const movie = movies.find((item) => String(item.id) === movieMatch[1]);
-    if (movieMatch[2]) return pageOf(movies.filter((other) => other.id !== movie?.id && other.genre_ids.some((id) => movie?.genre_ids.includes(id))), page);
     if (!movie) return null;
     return { ...movie, runtime: 148, tagline: "A story worth staying in for.", genres: movie.genre_ids.map((id) => demoGenres.find((genre) => genre.id === id)).filter(Boolean), credits: { cast: [], crew: [] }, videos: { results: [] } };
   }
