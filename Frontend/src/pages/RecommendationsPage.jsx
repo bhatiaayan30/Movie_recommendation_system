@@ -2,9 +2,11 @@ import { useEffect } from "react";
 import { Link } from "react-router";
 import { ArrowRight, BrainCircuit, BookmarkPlus, Sparkles } from "lucide-react";
 import { useApp } from "../context/AppContext";
+import { REGION_OPTIONS } from "../context/AppContext";
 
 export default function RecommendationsPage() {
-  const { ratings, watchlist, watched } = useApp();
+  const { ratings, watchlist, watched, preferences } = useApp();
+  const regionLabel = REGION_OPTIONS.find(([code]) => code === preferences.region)?.[1] || preferences.region;
   useEffect(() => { document.title = "For you | Movzen"; }, []);
 
   return <main className="page-main recommendations-page">
@@ -26,7 +28,7 @@ export default function RecommendationsPage() {
     <section className="model-library-summary" aria-label="Your movie activity">
       <p className="eyebrow">YOUR MOVIE ACTIVITY</p>
       <div><span><strong>{watchlist.length}</strong> saved to watchlist</span><span><strong>{watched.length}</strong> marked watched</span><span><strong>{Object.keys(ratings).length}</strong> ratings</span></div>
-      <p>This activity stays on this device until an account and recommendation service are connected.</p>
+      <p>Your selected region is {regionLabel}. Your movie browsing and streaming availability use this choice; the future recommendation model can use it once connected.</p>
     </section>
   </main>;
 }

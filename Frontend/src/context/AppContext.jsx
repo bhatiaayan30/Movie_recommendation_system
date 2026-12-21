@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { getAuthSession, signOutFromAccount } from "../api/auth";
+import { getAuthSession, signOutFromAccount, updateAccountProfile } from "../api/auth";
 
 const AppContext = createContext(null);
 const read = (key, fallback) => {
@@ -54,7 +54,14 @@ const DEFAULT_PREFERENCES = {
   region: "IN",
   reduceMotion: false,
 };
-const VALID_REGIONS = ["IN", "US", "GB", "CA", "AU"];
+export const REGION_OPTIONS = [
+  ["IN", "India"], ["US", "United States"], ["GB", "United Kingdom"],
+  ["CA", "Canada"], ["AU", "Australia"], ["BR", "Brazil"],
+  ["MX", "Mexico"], ["FR", "France"], ["DE", "Germany"],
+  ["ES", "Spain"], ["IT", "Italy"], ["JP", "Japan"],
+  ["KR", "South Korea"], ["NL", "Netherlands"], ["NZ", "New Zealand"],
+];
+const VALID_REGIONS = REGION_OPTIONS.map(([code]) => code);
 const normalizePreferences = (value) => {
   const next = { ...DEFAULT_PREFERENCES, ...(value && typeof value === "object" ? value : {}) };
   return {
@@ -103,7 +110,7 @@ export function AppProvider({ children }) {
       if (!active) return;
       setSignedIn(Boolean(session.authenticated));
       setAuthUser(session.user || null);
-      if (session.user) setProfile((current) => ({ ...current, name: session.user.name, email: session.user.email }));
+      if (session.user) setProfile((current) => ({ ...current, name: session.user.name, email: session.user.email, phone: session.user.phone || "" }));
     }).catch(() => {
       if (active) {
         setSignedIn(false);
@@ -147,9 +154,10 @@ export function AppProvider({ children }) {
     setWatched((current) =>
       current.some((item) => String(item.id) === id)
         ? current.filter((item) => String(item.id) !== id)
-        : [movie, ...current],
+        : [{ ...movie, watchedAt: Date.now() }, ...current],
     );
   };
+  const clearHistory = useCallback(() => setWatched([]), []);
   const saveRating = (movie, rating) => {
     setRatings((current) => {
       const next = { ...current };
@@ -168,8 +176,18 @@ export function AppProvider({ children }) {
   const acceptAuthSession = useCallback((user) => {
     setAuthUser(user);
     setSignedIn(true);
-    setProfile((current) => ({ ...current, name: user.name, email: user.email }));
+    setProfile((current) => ({ ...current, name: user.name, email: user.email, phone: user.phone || "" }));
   }, []);
+  const saveProfile = useCallback(async (nextProfile) => {
+    if (!signedIn) {
+      setProfile(nextProfile);
+      return nextProfile;
+    }
+    const result = await updateAccountProfile({ name: nextProfile.name, email: nextProfile.email, phone: nextProfile.phone });
+    setAuthUser(result.user);
+    setProfile((current) => ({ ...current, ...nextProfile, ...result.user }));
+    return result.user;
+  }, [signedIn]);
   const signOut = useCallback(async () => {
     try { await signOutFromAccount(); } finally {
       setSignedIn(false);
@@ -190,14 +208,15 @@ export function AppProvider({ children }) {
       preferences,
       toggleWatchlist,
       toggleWatched,
+      clearHistory,
       saveRating,
       updateAppearance,
       updatePreferences,
       acceptAuthSession,
-      saveProfile: (nextProfile) => setProfile(nextProfile),
+      saveProfile,
       signOut,
     }),
-    [watchlist, watched, ratings, profile, signedIn, authUser, authReady, appearance, accentHistory, preferences, acceptAuthSession, signOut],
+    [watchlist, watched, ratings, profile, signedIn, authUser, authReady, appearance, accentHistory, preferences, acceptAuthSession, saveProfile, signOut, clearHistory],
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

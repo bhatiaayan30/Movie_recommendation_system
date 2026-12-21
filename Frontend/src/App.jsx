@@ -1,6 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useSearchParams } from "react-router";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Clock3, UserPlus, UserRound, X } from "lucide-react";
 import { AppProvider } from "./context/AppContext";
 import Navbar from "./components/Navbar";
 import HomePage from "./pages/HomePage";
@@ -8,9 +8,12 @@ import DiscoverPage from "./pages/DiscoverPage";
 import MoviesPage from "./pages/MoviesPage";
 import RecommendationsPage from "./pages/RecommendationsPage";
 import WatchlistPage from "./pages/WatchlistPage";
+import HistoryPage from "./pages/HistoryPage";
+import PaymentsPage from "./pages/PaymentsPage";
 import MovieDetailsPage from "./pages/MovieDetailsPage";
 import ProfilePage from "./pages/ProfilePage";
 import SeriesPage from "./pages/SeriesPage";
+import SeriesDetailsPage from "./pages/SeriesDetailsPage";
 import SettingsPage from "./pages/SettingsPage";
 import PersonalizationPage from "./pages/PersonalizationPage";
 import AuthPage from "./pages/AuthPage";
@@ -49,8 +52,50 @@ function RecommendationGate() {
   return <RecommendationsPage />;
 }
 
+function GuestAccountPrompt({ enabled, destination }) {
+  const { signedIn, authReady } = useApp();
+  const [open, setOpen] = useState(false);
+  const dialogRef = useRef(null);
+
+  useEffect(() => {
+    if (!enabled || !authReady || signedIn) {
+      setOpen(false);
+      return undefined;
+    }
+    try { if (sessionStorage.getItem("movzen-guest-prompt-shown") === "true") return undefined; } catch { /* The prompt still works when storage is unavailable. */ }
+    const timer = window.setTimeout(() => {
+      try { sessionStorage.setItem("movzen-guest-prompt-shown", "true"); } catch { /* Keep the current session usable. */ }
+      setOpen(true);
+    }, 180_000);
+    return () => window.clearTimeout(timer);
+  }, [enabled, authReady, signedIn]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    dialogRef.current?.focus();
+    const closeOnEscape = (event) => { if (event.key === "Escape") setOpen(false); };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [open]);
+
+  if (!open) return null;
+  const next = encodeURIComponent(destination || "/");
+  return <div className="guest-prompt-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
+    <section ref={dialogRef} className="guest-prompt-dialog" role="dialog" aria-modal="true" aria-labelledby="guest-prompt-title" aria-describedby="guest-prompt-copy" tabIndex={-1}>
+      <button className="guest-prompt-close" type="button" onClick={() => setOpen(false)} aria-label="Continue browsing as a guest"><X size={17} /></button>
+      <span className="guest-prompt-icon"><Clock3 size={19} /></span>
+      <p className="eyebrow">KEEP YOUR MOVIE NIGHT CLOSE</p>
+      <h2 id="guest-prompt-title">Make your Movzen account yours.</h2>
+      <p id="guest-prompt-copy">Sign in to keep your watchlist, history, and movie ratings together across visits.</p>
+      <div className="guest-prompt-actions"><Link className="button button-primary" to={"/signup?next=" + next} onClick={() => setOpen(false)}><UserPlus size={15} />Create account</Link><Link className="button button-glass" to={"/signin?next=" + next} onClick={() => setOpen(false)}><UserRound size={15} />Sign in <ArrowRight size={14} /></Link></div>
+      <button className="guest-prompt-later" type="button" onClick={() => setOpen(false)}>Continue as a guest</button>
+    </section>
+  </div>;
+}
+
 function RouteContent() {
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
   const isAuthPage = pathname === "/signin" || pathname === "/signup";
   return <><ScrollToTop />{!isAuthPage && <Navbar />}<Routes>
     <Route path="/" element={<HomePage />} />
@@ -58,9 +103,12 @@ function RouteContent() {
     <Route path="/movies" element={<MoviesPage />} />
     <Route path="/movies/:id" element={<MovieDetailsPage />} />
     <Route path="/series" element={<SeriesPage />} />
+    <Route path="/series/:id" element={<SeriesDetailsPage />} />
     <Route path="/genres" element={<LegacyGenresRedirect />} />
     <Route path="/recommendations" element={<RecommendationGate />} />
     <Route path="/watchlist" element={<WatchlistPage />} />
+    <Route path="/history" element={<HistoryPage />} />
+    <Route path="/payments" element={<PaymentsPage />} />
     <Route path="/search" element={<Navigate to="/movies" replace />} />
     <Route path="/profile" element={<ProfilePage />} />
     <Route path="/settings" element={<SettingsPage />} />
@@ -68,7 +116,7 @@ function RouteContent() {
     <Route path="/signin" element={<AuthPage mode="signin" />} />
     <Route path="/signup" element={<AuthPage mode="signup" />} />
     <Route path="*" element={<Navigate to="/" replace />} />
-  </Routes>{!isAuthPage && <Footer />}</>;
+  </Routes>{!isAuthPage && <><Footer /><GuestAccountPrompt enabled destination={pathname + location.search} /></>}</>;
 }
 
 function RouteView() {

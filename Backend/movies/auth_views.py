@@ -1,4 +1,5 @@
 import json
+import re
 
 from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
@@ -11,6 +12,9 @@ from django.http import JsonResponse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_http_methods
+
+from .models import AccountProfile
 
 
 def _user_data(user):
@@ -18,6 +22,7 @@ def _user_data(user):
         "id": user.pk,
         "name": user.get_full_name() or user.email,
         "email": user.email,
+        "phone": getattr(getattr(user, "account_profile", None), "phone", ""),
     }
 
 
@@ -35,6 +40,38 @@ def _read_json(request):
 def session(request):
     user = request.user
     return JsonResponse({"authenticated": user.is_authenticated, "user": _user_data(user) if user.is_authenticated else None})
+
+
+@never_cache
+@require_http_methods(["PUT"])
+def update_profile(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({"detail": "Sign in before updating your account profile."}, status=401)
+    data = _read_json(request)
+    if data is None:
+        return JsonResponse({"detail": "Send a valid JSON request."}, status=400)
+    name = str(data.get("name", "")).strip()
+    email = str(data.get("email", "")).strip().lower()
+    phone = str(data.get("phone", "")).strip()
+    if not name or len(name) > 150:
+        return JsonResponse({"detail": "Enter a name up to 150 characters."}, status=400)
+    try:
+        validate_email(email)
+    except ValidationError:
+        return JsonResponse({"detail": "Enter a valid email address."}, status=400)
+    if phone and not re.fullmatch(r"[+0-9() .-]{7,20}", phone):
+        return JsonResponse({"detail": "Enter a valid phone number."}, status=400)
+    if User.objects.filter(email__iexact=email).exclude(pk=request.user.pk).exists():
+        return JsonResponse({"detail": "That email address is already in use."}, status=409)
+    try:
+        request.user.first_name = name
+        request.user.email = email
+        request.user.username = email
+        request.user.save(update_fields=["first_name", "email", "username"])
+        AccountProfile.objects.update_or_create(user=request.user, defaults={"phone": phone})
+    except IntegrityError:
+        return JsonResponse({"detail": "That email address is already in use."}, status=409)
+    return JsonResponse({"authenticated": True, "user": _user_data(request.user)})
 
 
 @never_cache

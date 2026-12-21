@@ -11,7 +11,7 @@ export default function MovieSection({ eyebrow, title, to, feed, compact = false
   return (
     <section className="content-section">
       <SectionHeader eyebrow={eyebrow} title={title} to={to} />
-      {feed.loading ? <LoadingGrid count={5} /> : feed.error ? <ErrorState message={feed.error} onRetry={feed.retry} /> : movies.length ? <MovieGrid movies={movies} compact={compact} /> : <EmptyState title="No films in this collection yet" copy="Check back soon for more picks from TMDB." />}
+      {feed.loading ? <LoadingGrid count={5} /> : feed.error ? <ErrorState message={feed.error} onRetry={feed.retry} /> : movies.length ? <MovieGrid movies={movies} compact={compact} /> : <EmptyState title="No films in this collection yet" copy="Check back soon for more picks from the movie collection." />}
     </section>
   );
 }
