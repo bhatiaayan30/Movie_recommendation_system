@@ -17,6 +17,16 @@ if not exist "%PROJECT_ROOT%Frontend\node_modules\vite\bin\vite.js" (
   exit /b 1
 )
 
+pushd "%PROJECT_ROOT%Backend"
+%PYTHON_LAUNCHER% -3.15 manage.py migrate --noinput
+if errorlevel 1 (
+  echo Django database migrations failed. Fix the error above before starting Movzen.
+  popd
+  pause
+  exit /b 1
+)
+popd
+
 start "Movzen API" /D "%PROJECT_ROOT%Backend" %PYTHON_LAUNCHER% -3.15 manage.py runserver 127.0.0.1:8000
 start "Movzen Website" /D "%PROJECT_ROOT%Frontend" cmd.exe /k "npm.cmd run dev -- --host 127.0.0.1"
 echo Movzen is starting. Use the Local URL printed in the Movzen Website window.

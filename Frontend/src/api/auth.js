@@ -29,4 +29,5 @@ export const getAuthSession = () => request("/auth/session/");
 export const signUpWithEmail = (name, email, password) => request("/auth/signup/", { method: "POST", body: { name, email, password } });
 export const signInWithEmail = (email, password) => request("/auth/login/", { method: "POST", body: { email, password } });
 export const signInWithGoogle = (credential) => request("/auth/google/", { method: "POST", body: { credential } });
+export const updateAccountProfile = (profile) => request("/auth/profile/", { method: "PUT", body: profile });
 export const signOutFromAccount = () => request("/auth/logout/", { method: "POST", body: {} });

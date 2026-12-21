@@ -9,7 +9,13 @@ export default function ProfilePage() {
   const [form, setForm] = useState({ name: profile?.name || "", phone: profile?.phone || "", email: profile?.email || "" });
   const [photo, setPhoto] = useState(profile?.photo || "");
   const [message, setMessage] = useState("");
+  const [saving, setSaving] = useState(false);
   useEffect(() => { document.title = "Your profile | Movzen"; }, []);
+  useEffect(() => {
+    if (!profile) return;
+    setForm((current) => ({ ...current, name: profile.name || current.name, phone: profile.phone || current.phone, email: profile.email || current.email }));
+    setPhoto(profile.photo || "");
+  }, [profile?.name, profile?.phone, profile?.email, profile?.photo]);
   const update = (event) => {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
     setMessage("");
@@ -30,10 +36,18 @@ export default function ProfilePage() {
     reader.onerror = () => setMessage("That photo couldn’t be opened. Please try another.");
     reader.readAsDataURL(file);
   };
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault();
-    saveProfile({ ...form, photo });
-    setMessage("Your Movzen profile is saved on this device.");
+    setSaving(true);
+    setMessage("");
+    try {
+      await saveProfile({ ...form, photo });
+      setMessage(signedIn ? "Your Movzen account profile is saved." : "Your Movzen profile is saved on this device.");
+    } catch (error) {
+      setMessage(error.message || "Your profile could not be saved. Please try again.");
+    } finally {
+      setSaving(false);
+    }
   };
   const ratedMovies = useMemo(() => Object.values(ratings).map((item) => item.movie), [ratings]);
   const displayName = profile?.name || "Your profile";
@@ -48,10 +62,10 @@ export default function ProfilePage() {
           <label>Full name <em>*</em><input required name="name" autoComplete="name" maxLength={80} value={form.name} onChange={update} /></label>
           <label>Phone number <em>*</em><input required name="phone" type="tel" autoComplete="tel" inputMode="tel" pattern="[+0-9() .-]{7,20}" title="Enter a valid phone number" value={form.phone} onChange={update} /></label>
           <label>Email address <em>*</em><input required name="email" type="email" autoComplete="email" maxLength={254} value={form.email} onChange={update} /></label>
-          <button className="button button-primary" type="submit"><Check size={15} />Save profile</button>
+          <button className="button button-primary" type="submit" disabled={saving}><Check size={15} />{saving ? "Saving…" : "Save profile"}</button>
           {message && <p className="form-message" role="status">{message}</p>}
         </form>
-        <p className="privacy-note">This preview stores profile details in your browser. Connect the Django account service before using it for real authentication.</p>
+        <p className="privacy-note">{signedIn ? "Your name, email, and phone save to your Django account. Profile photos stay on this device in this preview." : "Guest profile details and photos stay on this device. Sign in to save your account details with Django."}</p>
       </section>
     </div>
     <div className="profile-page-links"><Link to="/settings">Account settings</Link><Link to="/personalization">Personalization</Link></div>

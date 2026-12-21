@@ -1,6 +1,7 @@
 import { getDemoResponse } from "./demoCatalog";
 
 const API_ROOT = (import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/$/, "");
+const markDemo = (value) => value && typeof value === "object" ? { ...value, __demo: true } : value;
 
 async function request(path, { signal } = {}) {
   let response;
@@ -12,22 +13,22 @@ async function request(path, { signal } = {}) {
   } catch (error) {
     if (error.name === "AbortError") throw error;
     const demo = getDemoResponse(path);
-    if (demo !== undefined) return demo;
+    if (demo !== undefined) return markDemo(demo);
     throw new Error("Movzen could not reach the movie service. Check that the Django API is running.");
   }
 
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    // The series page uses the local catalog until the Django TV API is added.
-    if (response.status === 404 && path.startsWith("/series/")) {
+    // Keep the local catalog available when a route is missing on an older backend.
+    if (response.status === 404 && (path.startsWith("/series/") || path.startsWith("/people/search/"))) {
       const demo = getDemoResponse(path);
-      if (demo !== undefined) return demo;
+      if (demo !== undefined) return markDemo(demo);
     }
     // Keep local discovery fully usable on a fresh install with no TMDB token.
     // If credentials are configured, Django's normal live response takes priority.
     if (response.status >= 500 && (response.status !== 503 || /TMDB_ACCESS_TOKEN|not configured/i.test(payload.detail || ""))) {
       const demo = getDemoResponse(path);
-      if (demo !== undefined) return demo;
+      if (demo !== undefined) return markDemo(demo);
     }
     throw new Error(payload.detail || "The movie service is unavailable right now.");
   }
