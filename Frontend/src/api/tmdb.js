@@ -17,7 +17,13 @@ async function request(path, { signal } = {}) {
     throw new Error("Movzen could not reach the movie service. Check that the Django API is running.");
   }
 
-  const payload = await response.json().catch(() => ({}));
+  const contentType = response.headers.get("content-type") || "";
+  const payload = await response.json().catch(() => null);
+  // A missing VITE_API_BASE_URL can make Vercel serve index.html for /api/*.
+  // Treat that as a configuration error instead of rendering a misleading empty catalog.
+  if (!contentType.toLowerCase().includes("application/json") || payload === null) {
+    throw new Error("The movie API is not connected. Set VITE_API_BASE_URL to your Django backend URL ending in /api, then redeploy the frontend.");
+  }
   if (!response.ok) {
     // Keep the local catalog available when a route is missing on an older backend.
     if (response.status === 404 && (path.startsWith("/series/") || path.startsWith("/people/search/"))) {

@@ -55,6 +55,20 @@ export default function SeriesPage() {
     else next.delete(key);
     setParams(next, { replace: key === "query" });
   };
+  const updateYear = (value) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set("year", value);
+    else next.delete("year");
+    next.delete("decade");
+    setParams(next);
+  };
+  const updateDecade = (value) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set("decade", value);
+    else next.delete("decade");
+    next.delete("year");
+    setParams(next);
+  };
 
   const clearFilters = () => {
     const next = new URLSearchParams();
@@ -116,8 +130,8 @@ export default function SeriesPage() {
 
         <div className="movie-filter-panel series-filter-panel" aria-label="Filter series catalog">
           <label className="sort-control">Genre <select value={genre} onChange={(event) => updateParam("genre", event.target.value)}><option value="">Every genre</option>{genreOptions.filter((item) => item.id).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-          <label className="sort-control">First aired <input className="year-filter" value={year} inputMode="numeric" maxLength={4} onChange={(event) => updateParam("year", event.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="Any year" aria-label="Filter first air year" /></label>
-          <label className="sort-control">Decade <select value={decade} disabled={year.length === 4} onChange={(event) => updateParam("decade", event.target.value)}>{[["", "Any decade"], ...decades].map(([value, label]) => <option value={value} key={value || "all"}>{label}</option>)}</select></label>
+          <label className="sort-control">First aired <input className="year-filter" value={year} inputMode="numeric" maxLength={4} onChange={(event) => updateYear(event.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="Any year" aria-label="Filter first air year" /></label>
+          <label className="sort-control">Decade <select value={decade} disabled={Boolean(year)} onChange={(event) => updateDecade(event.target.value)}>{[["", "Any decade"], ...decades].map(([value, label]) => <option value={value} key={value || "all"}>{label}</option>)}</select></label>
           <label className="sort-control">Language <select value={language} onChange={(event) => updateParam("language", event.target.value)}>{languages.map(([value, label]) => <option key={value || "all"} value={value}>{label}</option>)}</select></label>
           <label className="sort-control">Minimum score <select value={rating} onChange={(event) => updateParam("rating", event.target.value)}><option value="">Any score</option><option value="6">6+</option><option value="7">7+</option><option value="8">8+</option><option value="8.5">8.5+</option></select></label>
           <label className="sort-control">Series status <select value={status} onChange={(event) => updateParam("status", event.target.value)}><option value="">Any status</option><option value="Returning Series">Returning</option><option value="In Production">In production</option><option value="Ended">Ended</option></select></label>

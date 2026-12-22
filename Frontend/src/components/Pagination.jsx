@@ -7,6 +7,10 @@ export default function Pagination({ page, totalPages, onChange }) {
   if (!totalPages || totalPages < 2) return null;
 
   const commitPage = () => {
+    if (!draft.trim()) {
+      setDraft(String(page));
+      return;
+    }
     const nextPage = Number(draft);
     if (!Number.isInteger(nextPage)) {
       setDraft(String(page));
