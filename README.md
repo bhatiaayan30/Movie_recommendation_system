@@ -12,10 +12,10 @@ For local setup, create `Backend/.venv`, run `pip install -r requirements.txt` f
 
 Keep `Backend/.env` and all real tokens out of Git. The checked-in `.env.example` files contain placeholders only. Create two Vercel projects from this repository:
 
-1. **Frontend:** set Root Directory to `Frontend`. Vercel detects Vite; add `VITE_API_BASE_URL=https://YOUR-BACKEND-DOMAIN/api` for Production and Preview. `Frontend/vercel.json` handles client-side routes.
+1. **Frontend:** set Root Directory to `Frontend` (or use the repository-root config, which builds `Frontend`). Vercel detects Vite; add `VITE_API_BASE_URL=https://YOUR-BACKEND-DOMAIN/api` for Production and Preview. This must point to the deployed Django backend, not the frontend domain. `Frontend/vercel.json` handles client-side routes.
 2. **Backend:** set Root Directory to `Backend`. Vercel detects Django. Add `TMDB_ACCESS_TOKEN`, a random private `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=false`, `DJANGO_ALLOWED_HOSTS=YOUR-BACKEND-DOMAIN`, and `MOVEZEN_FRONTEND_ORIGINS=https://YOUR-FRONTEND-DOMAIN` in Vercel Project Settings → Environment Variables. Add preview origins there too, then redeploy.
 
-Deploy the backend first, then set its URL in the frontend's `VITE_API_BASE_URL` and deploy the frontend. The Django API is read-only and uses short-lived in-memory cache; it does not require persistent storage for catalog responses.
+Deploy the backend first, then set its URL in the frontend's `VITE_API_BASE_URL` and redeploy the frontend. `TMDB_ACCESS_TOKEN` must be set on the Backend Vercel project; setting it only on the Frontend project cannot work because the browser never receives that secret. After deployment, opening `https://YOUR-BACKEND-DOMAIN/api/movies/popular/` should return JSON. If `/api/movies/popular/` on the frontend shows the website HTML or an API connection error, its `VITE_API_BASE_URL` is missing or points to the wrong domain. The Django API is read-only and uses short-lived in-memory cache; it does not require persistent storage for catalog responses.
 
 ## Python environments
 

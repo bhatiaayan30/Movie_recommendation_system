@@ -9,6 +9,12 @@ export default function HistoryPage() {
   const [confirmClear, setConfirmClear] = useState(false);
 
   useEffect(() => { document.title = "History | Movzen"; }, []);
+  useEffect(() => {
+    if (!confirmClear) return undefined;
+    const closeOnEscape = (event) => { if (event.key === "Escape") setConfirmClear(false); };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [confirmClear]);
 
   const handleClear = () => {
     clearHistory();

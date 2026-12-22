@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useSearchParams } from "react-router";
-import { ArrowRight, ArrowUpRight, Clock3, UserPlus, UserRound, X } from "lucide-react";
+import { ArrowRight, ArrowUp, Clock3, UserPlus, UserRound, X } from "lucide-react";
 import { AppProvider } from "./context/AppContext";
 import Navbar from "./components/Navbar";
 import HomePage from "./pages/HomePage";
@@ -35,7 +35,11 @@ function ScrollToTop() {
 }
 
 function Footer() {
-  return <footer className="site-footer"><Link className="brand" to="/"><MovzenLogo compact /><span>movzen<span className="brand-period">.</span></span></Link><p>Stories worth staying in for.</p><a className="tmdb-attribution" href="https://www.themoviedb.org" target="_blank" rel="noreferrer"><img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_square_2-d537fb228cf3ded904ef09b136fe3fec72548ebc1fea3fbbd1ad9e36364db38b.svg" alt="TMDB" /><span>Movie data &amp; images by TMDB</span></a><small>This product uses the TMDB API but is not endorsed or certified by TMDB.</small><Link className="footer-top" to="/">Back to top <ArrowUpRight size={14} /></Link></footer>;
+  const scrollToTop = () => {
+    const behavior = document.documentElement.dataset.reduceMotion === "true" ? "auto" : "smooth";
+    window.scrollTo({ top: 0, behavior });
+  };
+  return <footer className="site-footer"><Link className="brand" to="/"><MovzenLogo compact /><span>movzen<span className="brand-period">.</span></span></Link><p>Stories worth staying in for.</p><a className="tmdb-attribution" href="https://www.themoviedb.org" target="_blank" rel="noreferrer"><img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_square_2-d537fb228cf3ded904ef09b136fe3fec72548ebc1fea3fbbd1ad9e36364db38b.svg" alt="TMDB" /><span>Movie data &amp; images by TMDB</span></a><small>This product uses the TMDB API but is not endorsed or certified by TMDB.</small><button className="footer-top" type="button" onClick={scrollToTop} aria-label="Scroll to top"><ArrowUp size={16} strokeWidth={1.8} /></button></footer>;
 }
 
 function LegacyGenresRedirect() {

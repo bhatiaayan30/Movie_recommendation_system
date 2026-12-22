@@ -46,11 +46,15 @@ export default function MovieDetailsPage() {
   }, [movie?.title]);
 
   useEffect(() => {
-    if (!selectedImage) return undefined;
-    const closeOnEscape = (event) => { if (event.key === "Escape") setSelectedImage(null); };
+    if (!playing && !selectedImage) return undefined;
+    const closeOnEscape = (event) => {
+      if (event.key !== "Escape") return;
+      setPlaying(false);
+      setSelectedImage(null);
+    };
     document.addEventListener("keydown", closeOnEscape);
     return () => document.removeEventListener("keydown", closeOnEscape);
-  }, [selectedImage]);
+  }, [playing, selectedImage]);
 
   if (details.loading) return <main className="page-main detail-loading"><LoadingGrid count={3} /></main>;
   if (details.error) return <main className="page-main"><ErrorState message={details.error} onRetry={details.retry} /></main>;

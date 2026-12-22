@@ -13,11 +13,12 @@ const decades = Array.from({ length: 15 }, (_, index) => 2020 - index * 10).map(
 export default function MoviesPage() {
   const { preferences } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
+  const urlGenre = searchParams.get("genre") || "";
   const searchText = (searchParams.get("query") || "").trim();
   const activeSearch = searchText.length >= 2 ? searchText : "";
   const [sort, setSort] = useState("popularity.desc");
   const [page, setPage] = useState(1);
-  const [genre, setGenre] = useState(() => searchParams.get("genre") || "");
+  const [genre, setGenre] = useState(urlGenre);
   const [year, setYear] = useState("");
   const [decade, setDecade] = useState("");
   const [language, setLanguage] = useState("");
@@ -27,6 +28,7 @@ export default function MoviesPage() {
   const [provider, setProvider] = useState("");
   const [filmmakerQuery, setFilmmakerQuery] = useState("");
   const [filmmaker, setFilmmaker] = useState(null);
+  useEffect(() => { setGenre(urlGenre); }, [urlGenre]);
   useEffect(() => { setPage(1); if (activeSearch) { setFilmmaker(null); setFilmmakerQuery(""); } }, [activeSearch]);
   const genres = useApi("/genres/");
   const providerList = useApi("/watch/providers/?region=" + region);
@@ -61,8 +63,8 @@ export default function MoviesPage() {
       <div className="catalog-toolbar"><div><p className="eyebrow">{activeSearch ? "SEARCH RESULTS" : "THE FULL PICTURE"}</p><h2>{activeSearch ? "Matches for “" + activeSearch + "”" : "Movies to explore"}</h2></div>{!activeSearch && <label className="sort-control">Sort by <select value={sort} onChange={update(setSort)}>{sortOptions.map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label>}</div>
       {!activeSearch && <div className="movie-filter-panel" aria-label="Filter movie catalog">
         <label className="sort-control">Genre <select value={genre} onChange={(event) => { const value = event.target.value; setGenre(value); setSearchParams(value ? { genre: value } : {}); setPage(1); }}><option value="">Every genre</option>{(genres.data?.genres || []).map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}</select></label>
-        <label className="sort-control">Year <input className="year-filter" value={year} inputMode="numeric" maxLength={4} onChange={(event) => { setYear(event.target.value.replace(/\D/g, "").slice(0, 4)); setPage(1); }} placeholder="Any" aria-label="Filter release year" /></label>
-        <label className="sort-control">Decade <select value={decade} disabled={year.length === 4} onChange={update(setDecade)}>{[["", "Any decade"], ...decades].map(([value, label]) => <option value={value} key={value || "all"}>{label}</option>)}</select></label>
+        <label className="sort-control">Year <input className="year-filter" value={year} inputMode="numeric" maxLength={4} onChange={(event) => { const value = event.target.value.replace(/\D/g, "").slice(0, 4); setYear(value); if (value) setDecade(""); setPage(1); }} placeholder="Any" aria-label="Filter release year" /></label>
+        <label className="sort-control">Decade <select value={decade} disabled={Boolean(year)} onChange={(event) => { setDecade(event.target.value); setYear(""); setPage(1); }}>{[["", "Any decade"], ...decades].map(([value, label]) => <option value={value} key={value || "all"}>{label}</option>)}</select></label>
         <label className="sort-control">Original language <select value={language} onChange={update(setLanguage)}>{languages.map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label>
         <label className="sort-control">Community rating <select value={minimumRating} onChange={update(setMinimumRating)}><option value="">Any rating</option><option value="5">5+</option><option value="6">6+</option><option value="7">7+</option><option value="8">8+</option></select></label>
         <label className="sort-control">Runtime <select value={runtime} onChange={update(setRuntime)}><option value="">Any length</option><option value="short">Under 100 min</option><option value="medium">100–150 min</option><option value="long">150+ min</option></select></label>
