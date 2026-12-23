@@ -1,46 +1,51 @@
-# Movzen
+# MOVZEN
 
-Movzen is a React movie discovery app with a Django API proxy for TMDB movie data.
+MOVZEN is a movie and TV discovery app built with React, Vite and Django. The Django API supplies TMDB catalog data to the frontend. The personalized ML recommender is planned and is not connected yet.
 
-## Start locally
+## Local setup on Windows
 
-On Windows, double-click `start-movzen.cmd`. It opens persistent terminals for Django and Vite. Open the **Local** URL printed in the Movzen Website terminal; Vite automatically picks another port if its default is already in use.
+Install Python 3.12, the Python Launcher, Node.js and a frontend package manager. From the repository root in PowerShell, install the dependencies:
 
-For local setup, create `Backend/.venv`, run `pip install -r requirements.txt` from the repository root for the complete environment, and run `npm install` from `Frontend`. The backend deployment requirements are separate from the PyTorch training stack so Vercel does not bundle the large ML libraries into the API. For an NVIDIA GPU, install the matching PyTorch wheel using the [official selector](https://pytorch.org/get-started/locally/). Then launch `start-movzen.cmd` again.
-
-## GitHub and Vercel deployment
-
-Keep `Backend/.env` and all real tokens out of Git. The checked-in `.env.example` files contain placeholders only. Create two Vercel projects from this repository:
-
-1. **Frontend:** set Root Directory to `Frontend`. Vercel detects Vite; add `VITE_API_BASE_URL=https://YOUR-BACKEND-DOMAIN/api` for Production and Preview. `Frontend/vercel.json` handles client-side routes.
-2. **Backend:** set Root Directory to `Backend`. Vercel detects Django. Add `TMDB_ACCESS_TOKEN`, a random private `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=false`, `DJANGO_ALLOWED_HOSTS=YOUR-BACKEND-DOMAIN`, and `MOVEZEN_FRONTEND_ORIGINS=https://YOUR-FRONTEND-DOMAIN` in Vercel Project Settings → Environment Variables. Add preview origins there too, then redeploy.
-
-Deploy the backend first, then set its URL in the frontend's `VITE_API_BASE_URL` and deploy the frontend. The Django API is read-only and uses short-lived in-memory cache; it does not require persistent storage for catalog responses.
-
-## Python environments
-
-- `Backend/requirements.txt`: small Django/TMDB API runtime dependencies for local backend and Vercel.
-- `ML/requirements.txt`: PyTorch and data-science packages for local/offline experimentation.
-- Root `requirements.txt`: includes both sets for a full local development environment.
-
-The site works in local demo mode without a TMDB token. To enable the live catalog, open the existing `Backend/.env` file and paste your TMDB API Read Access Token after `TMDB_ACCESS_TOKEN=`. Keep the token there; the browser only calls the Django proxy. Restart the backend after saving the token. The development server proxies `/api` to Django.
-
-## TMDB access
-
-Request an API Read Access Token in your TMDB account settings and keep it in `Backend/.env`:
-
-```dotenv
-TMDB_ACCESS_TOKEN=paste_your_read_access_token_here
+```powershell
+py -3.12 -m pip install -r Backend/requirements.txt
+Set-Location Frontend
+pnpm install --frozen-lockfile
+Set-Location ..
 ```
 
-`Backend/.env` is ignored by git. Never put this token in `Frontend/.env`, React code, or a public repository. The proxy returns a setup message when the token is missing and caches successful catalog responses briefly.
+If you use npm instead, run `npm ci` inside `Frontend`.
 
-Movzen uses TMDB movie search, discover, trending, popular, top-rated, now-playing, upcoming, genres, and watch-provider data. Movie discovery and search show 30 results per page by combining TMDB's 20-result source pages. Movie and TV catalog pages support up to TMDB's 500 source pages (10,000 results) for a query; decade, year, genre, language, and rating filters split discovery into smaller catalog ranges so users can reach more titles across the full catalog. Movie pages also use TMDB credits, videos, images, keywords, release dates, external IDs, translations, reviews, lists, alternative titles, production data, budget, revenue, and collection metadata when those fields are available. TMDB image paths are rendered through `image.tmdb.org`; missing images keep their poster or text fallback. The `For you` page is reserved for the Movzen ML recommender and does not show generic recommendation movies.
+Copy `Backend/.env.example` to `Backend/.env` if it does not already exist. For local use, set `DJANGO_DEBUG=true` and add your TMDB API Read Access Token to `TMDB_ACCESS_TOKEN`. Leave `GOOGLE_CLIENT_ID` empty unless you are configuring Google sign-in. Keep the local environment file out of Git.
 
-This product uses the TMDB API but is not endorsed or certified by TMDB. The footer credits the source and displays a TMDB logo. See [TMDB's API documentation](https://developer.themoviedb.org/docs) and [logo and attribution guidance](https://www.themoviedb.org/about/logos-attribution).
+Double-click `start-movzen.cmd`. It applies Django migrations and opens the API and website terminals. Open [http://127.0.0.1:5173/](http://127.0.0.1:5173/). Django runs at [http://127.0.0.1:8000/](http://127.0.0.1:8000/). The launcher uses the Python 3.12 installation above.
 
-## Current product scope
+To use a Python virtual environment instead, create it with `py -3.12 -m venv Backend/.venv`, install `Backend/requirements.txt` with its Python executable, then run migrations and `manage.py runserver` using that executable from `Backend`. Start Vite separately with `pnpm dev` from `Frontend`.
 
-The React app includes routed Home, Discover, Movies, Series, For you, Watchlist, movie details, Profile, Settings, Personalization, Sign in, and Sign up screens. Header search opens matching results within Movies; the old `/search` URL redirects to Movies, and `/genres` preserves its genre filter when redirecting. Movie discovery supports genre, year, original language, rating, runtime, streaming provider and region, and sort filters. Series use live TMDB TV search, popular, airing today, on TV, top-rated, genre, year, language, status, episode runtime, vote, and sort filters; local demo data is used when the API is not configured. Watchlist, watched history, ratings, appearance, streaming region, and reduced-motion preferences are saved in the local browser. Signed-in name, email, and phone details are stored by Django in local SQLite; guest profile details and profile photos remain local. Email sign-up and sign-in use Django sessions and CSRF protection; the For you route requires an authenticated session. Google sign-in uses Google Identity Services and server-side ID-token verification, and needs the same Google web client ID in `Frontend/.env` (`VITE_GOOGLE_CLIENT_ID`) and `Backend/.env` (`GOOGLE_CLIENT_ID`). For ML, use owned interaction signals and separately licensed datasets unless TMDB grants written permission for ML use; details are in [ML/README.md](ML/README.md). Production account persistence still uses local SQLite pending the planned MongoDB integration.
+## Current features
 
-For local Google setup, add the web client ID from your Google OAuth client to both environment files, add `http://127.0.0.1:5173` and `http://localhost:5173` as authorized JavaScript origins, install `Backend/requirements.txt`, run `py -3.15 manage.py migrate`, then restart both dev servers. The Google button is rendered by Google's Identity Services library; the browser client ID is public configuration, while ID-token verification stays on the Django server.
+- Home, Discover, Movies, Series, movie and series details, search and filters.
+- Watchlist, watched history and ratings stored in the browser.
+- Email sign-up, sign-in, sign-out and profile editing through Django. Local accounts use SQLite. Profile photos remain on the device.
+- Settings for theme, colors, fonts, streaming region and reduced motion.
+- A payment plans preview. Checkout is not connected.
+- A signed-in For you page showing the model connection placeholder.
+
+Google sign-in is optional. Set the Google web client ID in `Frontend/.env` as `VITE_GOOGLE_CLIENT_ID` and in `Backend/.env` as `GOOGLE_CLIENT_ID`, then restart both servers. Configure the local origins in the Google client settings.
+
+## TMDB integration
+
+Without a token, the frontend can use its local demo catalog. With a token, Django requests live catalog data and briefly caches successful responses. The last local check confirmed trending, details, genres and series responses. Search, popular and discover requests also returned connection errors during that check, so their live behavior needs another check.
+
+This product uses the TMDB API but is not endorsed or certified by TMDB. See the [TMDB API documentation](https://developer.themoviedb.org/docs) and [attribution guidance](https://www.themoviedb.org/about/logos-attribution).
+
+## Machine learning and next work
+
+The ML workspace contains dependencies and data-use guidance. Training scripts, a trained model, evaluation and a recommendation API remain to be implemented. See [ML/README.md](ML/README.md) and [the project checklist](Docs/PROJECT_CHECKLIST.md).
+
+MongoDB remains planned. Watchlist, history and ratings do not yet sync to accounts. The local SQLite account database is not a durable production deployment solution.
+
+## Deployment
+
+The repository contains Vercel configuration for the frontend and Django API. Use separate projects rooted at `Frontend` and `Backend`. Set the frontend's `VITE_API_BASE_URL` to the backend URL ending in `/api`. Configure the backend environment variables described in `Backend/.env.example` for the deployed domains.
+
+The current account database uses local SQLite. A persistent database and deployment verification are still needed for production accounts. The ML dependencies in `ML/requirements.txt` are separate from the API runtime.

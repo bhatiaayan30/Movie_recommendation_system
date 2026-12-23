@@ -1,9 +1,20 @@
-# Movzen machine learning workspace
+# MOVZEN machine learning
 
-Install the training dependencies from the repository root with `pip install -r ML/requirements.txt`. Keep training scripts and notebooks here; keep raw and processed datasets under `Data/raw/` and `Data/processed/`, and save model artifacts under `ML/models/`. Dataset and model outputs are ignored by git.
+This directory is reserved for recommendation experiments and training. The app currently shows a placeholder on the signed-in For you page. There is no connected model, training pipeline or evaluation report yet.
 
-## Data licensing
+## Workspace
 
-Use TMDB API data to display catalog information in the application. Do not use TMDB API data or TMDB content to train or build an ML/AI application unless TMDB has first granted written permission under a suitable agreement. The developer API terms restrict ML/AI use. Before joining user feedback to TMDB movie IDs or catalog features for training, get written permission or clarification from TMDB. Until then, build experiments from a separately licensed dataset and keep TMDB API responses out of the training pipeline.
+- Keep training scripts and notebooks in `ML/`.
+- Store raw and processed datasets under `Data/raw/` and `Data/processed/`.
+- Save generated model artifacts under `ML/models/`.
+- Install experiment dependencies with `py -3.12 -m pip install -r ML/requirements.txt` from the repository root. The API has its own smaller requirements file in `Backend/`.
 
-Potential first-party signals include ratings, watchlist actions, watched events, skips, and timestamps. Keep these separate from TMDB catalog IDs/content until TMDB confirms in writing that they may be joined for model training.
+## Data and training plan
+
+1. Choose a separately licensed dataset and record its source and terms.
+2. Prepare stable IDs, ratings and reproducible data splits.
+3. Build a popularity baseline and a content similarity model, then compare a collaborative filtering model.
+4. Evaluate held-out recommendations and document quality, coverage and response time.
+5. Connect the selected model to Django and the For you page.
+
+Use TMDB responses for catalog display. Before using TMDB content or joining feedback to TMDB IDs for model training, obtain written permission or clarification from TMDB. Keep training datasets and first-party activity separate from TMDB catalog data until that permission is established.
