@@ -29,7 +29,8 @@ Settings include a streaming region and reduced motion preference. Personalizati
 | `Frontend/` | React pages, components, styles, browser state and API calls |
 | `Backend/` | Django settings, catalog routes, account endpoints and database migrations |
 | `Data/` | Planned location for raw and prepared recommendation datasets |
-| `ML/` | Training dependencies, data-use guidance and future model code |
+| `ML/` | Training dependencies, data-use guidance and saved model artifacts |
+| `ml .ipynb` | Runnable recommendation training and evaluation notebook |
 | `Docs/` | Project checklist, technology plan and brand notes |
 | `Tests/` | Reserved for additional project tests; Django tests currently live in `Backend/movies/tests.py` |
 | `start-movzen.cmd` | Windows launcher for the local website and API |
@@ -103,7 +104,9 @@ Plan how guest activity is handled when someone signs in, and verify that accoun
 
 ## Recommendations and machine learning
 
-The For you screen currently shows the model connection placeholder. A recommendation dataset, preparation scripts, trained models, evaluation results and a serving endpoint remain to be built. Start with a separately licensed dataset and compare popularity, content similarity and collaborative filtering. See [ML/README.md](ML/README.md) for the proposed workflow and data-use notes.
+The notebook trains a hybrid recommender from the local MovieLens-style files. Version 2 adds signed preferences, release decades, latent factors, validation of weights and diversity reranking. It compares the selected model with the original hybrid and popularity baseline on a later time period. Open `ml .ipynb` in Jupyter and run the cells in order. See [ML/README.md](ML/README.md) for the workflow and data-use notes.
+
+The For you screen still shows a placeholder. Connecting the saved model to Django and resolving catalog identifiers remain future work.
 
 ## Deployment and next milestones
 
