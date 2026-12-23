@@ -17,7 +17,9 @@ This file records the approved technology stack for the Movie Recommendation Sys
 
 ## Database
 
-- MongoDB
+- Supabase (planned persistent database integration)
+
+The current Django configuration uses local SQLite for development accounts and sessions. Supabase integration is pending.
 
 ## Machine learning
 
